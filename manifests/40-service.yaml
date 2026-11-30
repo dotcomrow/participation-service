@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: participation-service
+  namespace: crm
+  labels:
+    app.kubernetes.io/name: participation-service
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    gravitee.io/expose: "true"
+    gravitee.io/context-path: "/participation"
+    gravitee.io/default-jwt-enabled: "false"
+    gravitee.io/approval-required: "admin"
+    gravitee.io/description: "Validated public participation intake backed by the provider-neutral CRM API"
+    gravitee.io/version: "v1"
+    gravitee.io/tags: "participation,crm,platform,hasura"
+    gravitee.io/definition-name: "participation-service"
+    gravitee.io/definition-summary: "Suncoast Participation API"
+    gravitee.io/definition-description: "Validated, release-channel-aware intake for waitlist, subscription, feedback, and contact workflows."
+    gravitee.io/definition-type: "HTTP"
+    gravitee.io/definition-visibility: "PUBLIC"
+    gravitee.io/definition-state: "STARTED"
+    gravitee.io/definition-lifecycle-state: "PUBLISHED"
+    gravitee.io/definition-openapi-url: "http://participation-service.crm.svc.cluster.local:8080/openapi.json"
+    gravitee.io/definition-context-path: "/participation"
+    gravitee.io/definition-version: "v1"
+    gravitee.io/definition-listener-host: "participation-service.crm.svc.cluster.local"
+    gravitee.io/definition-listener-port: "8080"
+    gravitee.io/definition-groups: "platform"
+    gravitee.io/definition-tags: "participation,crm,platform,hasura"
+    gravitee.io/definition-labels: "external,platform,participation,hasura,hasura.action.roles=anonymous|user"
+    gravitee.io/definition-categories: "platform"
+    gravitee.io/definition-path-mappings: "/participation/*"
+    gravitee.io/definition-metadata: '{"owner":"platform","service":"participation-service"}'
+    gravitee.io/definition-properties: '{"tier":"prod"}'
+    gravitee.io/definition-endpoint-groups: '[{"name":"default","type":"http-proxy","sharedConfiguration":{"http":{"version":"HTTP_1_1","connectTimeout":5000,"readTimeout":30000,"idleTimeout":30000,"keepAlive":true,"keepAliveTimeout":30000,"pipelining":false,"useCompression":true,"propagateClientAcceptEncoding":false,"followRedirects":false,"maxConcurrentConnections":50}},"services":{"healthCheck":{"enabled":true,"overrideConfiguration":true,"type":"http-health-check","configuration":{"schedule":"*/30 * * * * *","target":"/healthz","method":"GET","overrideEndpointPath":true,"headers":[],"assertion":"{#response.status == 200}","successThreshold":2,"failureThreshold":2}}},"endpoints":[{"name":"participation-http","type":"http-proxy","inheritConfiguration":true,"weight":1,"configuration":{"target":"http://participation-service.crm.svc.cluster.local:8080"},"secondary":false}]}]'
+    gravitee.io/definition-pages: '{"swagger":{"type":"SWAGGER","name":"openapi","published":true,"visibility":"PUBLIC","homepage":false,"source":{"type":"http-fetcher","configuration":{"url":"http://participation-service.crm.svc.cluster.local:8080/openapi.json","autoFetch":true,"fetchCron":"0 */5 * * * *","useSystemProxy":false}}}}'
+    gravitee.io/definition-plans: '{"open-access":{"name":"Open access","description":"Public participation intake; supplied identity tokens are still validated by the service","security":{"type":"KEY_LESS"},"status":"PUBLISHED","validation":"AUTO","type":"API","selectionRule":"true"}}'
+    gravitee.io/definition-flows: '[]'
+    gravitee.io/definition-resources: '[]'
+    gravitee.io/definition-response-templates: '{}'
+    gravitee.io/definition-analytics: '{"enabled":true,"logging":{"condition":"true","content":{"headers":true,"payload":false},"mode":{"entrypoint":true,"endpoint":true},"phase":{"request":true,"response":true}}}'
+    gravitee.io/definition-entrypoints: '[]'
+spec:
+  selector:
+    app.kubernetes.io/name: participation-service
+  ports:
+    - { name: http, port: 8080, targetPort: http }
