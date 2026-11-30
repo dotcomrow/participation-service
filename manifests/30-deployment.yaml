@@ -25,6 +25,8 @@ spec:
     spec:
       serviceAccountName: participation-service
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: participation-service-ghcr
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

@@ -1,0 +1,35 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: participation-service-ghcr
+  namespace: crm
+  labels:
+    app.kubernetes.io/name: participation-service
+    app.kubernetes.io/part-of: suncoast-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: vault-store
+  target:
+    name: participation-service-ghcr
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      type: kubernetes.io/dockerconfigjson
+      mergePolicy: Replace
+      data:
+        .dockerconfigjson: |
+          {"auths":{"ghcr.io":{"username":"{{ .username }}","password":"{{ .token }}","auth":"{{ printf \"%s:%s\" .username .token | b64enc }}"}}}
+  data:
+    - secretKey: username
+      remoteRef:
+        key: k8s-rules-engine-github-packages-username
+        property: value
+    - secretKey: token
+      remoteRef:
+        key: k8s-rules-engine-github-packages-token
+        property: value
