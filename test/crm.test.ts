@@ -13,6 +13,7 @@ function workflow() {
       const path = String(input).replace("http://crm.test", "");
       requests.push({ path, method: init?.method ?? "GET", headers: new Headers(init?.headers), body: init?.body ? JSON.parse(String(init.body)) : undefined });
       const payload = path === "/readyz" ? { ok: true }
+        : path.startsWith("/v1/email-verifications/") ? { entity_id: "contact-1", email: "person@example.com", status: "pending" }
         : path === "/v1/external-signups/contacts" ? { operation_id: "contact-op", entity_id: "contact-1", status: "queued" }
         : path === "/v1/contact-communications/preference" ? { ok: true, affected_contacts: 1 }
         : { operation_id: "activity-op", entity_id: "activity-1", status: "queued" };
@@ -42,13 +43,23 @@ test("records a preview feedback submission against the stable CRM identity", as
   assert.match(activity.properties?.hs_note_body ?? "", /This is a labeled preview feedback test\./);
 });
 
-test("opts a confirmed subscription into routine communications", async () => {
+test("records an updates request without opting in before email validation", async () => {
   const { instance, requests } = workflow();
   await instance.submit({ kind: "subscribe", email: "person@example.com", topics: ["product", "community"], consent: true }, context);
-  assert.equal(requests.length, 3);
-  assert.equal(requests[1]?.path, "/v1/contact-communications/preference");
-  assert.deepEqual(requests[1]?.body, { email: "person@example.com", communications_opt_out: false });
-  assert.equal((requests[2]?.body as { properties?: { subject?: string } }).properties?.subject, "[Preview] Updates subscription");
+  assert.equal(requests.length, 2);
+  assert.equal((requests[1]?.body as { properties?: { subject?: string } }).properties?.subject, "[Preview] Updates subscription");
+});
+
+test("reuses the notification enrollment verification for a waitlist request", async () => {
+  const { instance, requests } = workflow();
+  await instance.submit({
+    kind: "waitlist",
+    email: "person@example.com",
+    emailVerificationId: "11111111-1111-4111-8111-111111111111",
+  }, context);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[0]?.path, "/v1/email-verifications/11111111-1111-4111-8111-111111111111");
+  assert.equal(requests[1]?.path, "/v1/activities");
 });
 
 test("readiness follows the CRM dependency", async () => {

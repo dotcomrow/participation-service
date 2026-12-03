@@ -8,12 +8,14 @@ export const submissionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("waitlist"),
     ...identityFields,
+    emailVerificationId: z.string().uuid().optional(),
     organization: z.string().trim().min(1).max(120).optional(),
     interest: z.enum(["platform", "services", "partnership", "other"]).optional(),
   }).strict(),
   z.object({
     kind: z.literal("subscribe"),
     ...identityFields,
+    emailVerificationId: z.string().uuid().optional(),
     topics: z.array(z.enum(["product", "community", "company"])).min(1).max(3),
     consent: z.literal(true),
   }).strict(),

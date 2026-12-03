@@ -19,8 +19,8 @@ export function buildOpenApiSpec(serverUrl: string) {
       schemas: {
         Submission: {
           oneOf: [
-            { type: "object", additionalProperties: false, required: ["kind", "email"], properties: { kind: { const: "waitlist" }, ...identity, organization: string(120), interest: { type: "string", enum: ["platform", "services", "partnership", "other"] } } },
-            { type: "object", additionalProperties: false, required: ["kind", "email", "topics", "consent"], properties: { kind: { const: "subscribe" }, ...identity, topics: { type: "array", minItems: 1, maxItems: 3, uniqueItems: true, items: { type: "string", enum: ["product", "community", "company"] } }, consent: { const: true } } },
+            { type: "object", additionalProperties: false, required: ["kind", "email"], properties: { kind: { const: "waitlist" }, ...identity, emailVerificationId: { type: "string", format: "uuid" }, organization: string(120), interest: { type: "string", enum: ["platform", "services", "partnership", "other"] } } },
+            { type: "object", additionalProperties: false, required: ["kind", "email", "topics", "consent"], properties: { kind: { const: "subscribe" }, ...identity, emailVerificationId: { type: "string", format: "uuid" }, topics: { type: "array", minItems: 1, maxItems: 3, uniqueItems: true, items: { type: "string", enum: ["product", "community", "company"] } }, consent: { const: true } } },
             { type: "object", additionalProperties: false, required: ["kind", "email", "category", "message"], properties: { kind: { const: "feedback" }, ...identity, category: string(60), message: { type: "string", minLength: 10, maxLength: 5000 } } },
             { type: "object", additionalProperties: false, required: ["kind", "email", "subject", "message"], properties: { kind: { const: "contact" }, ...identity, subject: string(160), message: { type: "string", minLength: 10, maxLength: 5000 } } },
           ],
