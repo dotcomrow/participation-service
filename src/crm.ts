@@ -95,30 +95,40 @@ export class CrmParticipationWorkflow implements ParticipationWorkflow {
   }
 
   async submit(input: ParticipationSubmission, context: SubmissionContext): Promise<SubmissionReceipt> {
-    const contact = await this.request("/v1/external-signups/contacts", {
-      method: "POST",
-      idempotencyKey: crmIdempotencyKey(context, "contact"),
-      body: {
-        purpose: `participation-${context.scope}-${input.kind}`,
-        subject_id: context.identity?.userId ?? `email:${input.email.toLowerCase()}`,
-        primary_email: false,
-        properties: {
-          email: input.email.toLowerCase(),
-          ...(input.firstName ? { firstname: input.firstName } : {}),
-          ...(input.lastName ? { lastname: input.lastName } : {}),
+    let contactId = "";
+    const verificationId = input.kind === "waitlist" || input.kind === "subscribe"
+      ? input.emailVerificationId
+      : undefined;
+    if (verificationId) {
+      const verification = await this.request(`/v1/email-verifications/${encodeURIComponent(verificationId)}`);
+      const verificationEmail = text(verification.email).toLowerCase();
+      const verificationStatus = text(verification.status).toLowerCase();
+      contactId = text(verification.entity_id);
+      if (
+        verificationEmail !== input.email.toLowerCase()
+        || !contactId
+        || !["pending", "verified"].includes(verificationStatus)
+      ) {
+        throw new IntegrationUnavailableError("crm_email_verification_mismatch");
+      }
+    } else {
+      const contact = await this.request("/v1/external-signups/contacts", {
+        method: "POST",
+        idempotencyKey: crmIdempotencyKey(context, "contact"),
+        body: {
+          purpose: `participation-${context.scope}-${input.kind}`,
+          subject_id: context.identity?.userId ?? `email:${input.email.toLowerCase()}`,
+          primary_email: false,
+          properties: {
+            email: input.email.toLowerCase(),
+            ...(input.firstName ? { firstname: input.firstName } : {}),
+            ...(input.lastName ? { lastname: input.lastName } : {}),
+          },
+          associations: {},
         },
-        associations: {},
-      },
-    });
-    const contactId = text(contact.entity_id);
-    if (!contactId) throw new IntegrationUnavailableError("crm_contact_response_invalid");
-
-    if (input.kind === "subscribe") {
-      await this.request("/v1/contact-communications/preference", {
-        method: "PUT",
-        idempotencyKey: crmIdempotencyKey(context, "preference"),
-        body: { email: input.email.toLowerCase(), communications_opt_out: false },
       });
+      contactId = text(contact.entity_id);
+      if (!contactId) throw new IntegrationUnavailableError("crm_contact_response_invalid");
     }
 
     const scopeLabel = context.scope === "preview" ? "[Preview]" : "[Production]";
