@@ -32,15 +32,25 @@ test("records a preview feedback submission against the stable CRM identity", as
   assert.equal(requests.length, 2);
   assert.deepEqual(requests[0]?.body, {
     purpose: "participation-preview-feedback",
+    release_channel: "preview",
     subject_id: "google:123",
     primary_email: false,
     properties: { email: "person@example.com", firstname: "Preview", lastname: "Tester" },
     associations: {},
   });
   const activity = requests[1]?.body as { properties?: { subject?: string; hs_note_body?: string } };
+  assert.equal(requests[1]?.body?.release_channel, "preview");
   assert.equal(activity.properties?.subject, "[Preview] Feedback: Suggestion");
   assert.match(activity.properties?.hs_note_body ?? "", /release_channel: preview/);
   assert.match(activity.properties?.hs_note_body ?? "", /This is a labeled preview feedback test\./);
+});
+
+test("records a production submission with a production origin", async () => {
+  const { instance, requests } = workflow();
+  await instance.submit({ kind: "subscribe", email: "person@example.com", topics: ["product"], consent: true },
+    { ...context, scope: "production" });
+  assert.equal(requests[0]?.body?.release_channel, "production");
+  assert.equal(requests[1]?.body?.release_channel, "production");
 });
 
 test("records an updates request without opting in before email validation", async () => {

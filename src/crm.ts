@@ -117,6 +117,7 @@ export class CrmParticipationWorkflow implements ParticipationWorkflow {
         idempotencyKey: crmIdempotencyKey(context, "contact"),
         body: {
           purpose: `participation-${context.scope}-${input.kind}`,
+          release_channel: context.scope,
           subject_id: context.identity?.userId ?? `email:${input.email.toLowerCase()}`,
           primary_email: false,
           properties: {
@@ -136,6 +137,7 @@ export class CrmParticipationWorkflow implements ParticipationWorkflow {
       method: "POST",
       idempotencyKey: crmIdempotencyKey(context, "activity"),
       body: {
+        release_channel: context.scope,
         properties: {
           subject: `${scopeLabel} ${submissionLabel(input)}`,
           hs_note_body: submissionDescription(input, context, contactId),
